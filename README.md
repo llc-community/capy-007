@@ -1,8 +1,20 @@
-# Community Library Bot
+# Capy-007 🦫🕶️
 
-Use `/add url:https://github.com/autor/repositorio` no servidor da comunidade para catalogar um repositório público do GitHub em `llc-community`. O Discord mostra o resultado de forma privada para quem enviou o comando.
+> Agente secreto da comunidade. Missão: coletar repositórios bons e guardá-los na biblioteca antes que alguém os perca nos favoritos.
 
-O Worker valida a assinatura Ed25519 sobre o corpo original e aceita assinaturas com até cinco minutos de diferença em relação ao relógio do servidor. O D1 limita os envios a três por usuário em uma janela de um minuto e registra o ID de cada interação admitida para evitar reprocessamento. Uma reserva atômica cobre tanto o ID estável da origem quanto o nome de destino, inclusive em envios concorrentes. O bot confirma a origem do fork e a disponibilidade do branch padrão antes de enviar o link.
+Capy-007 é a capivara de terno que cuida da biblioteca da comunidade no Discord. Por baixo dos óculos escuros, é um Cloudflare Worker (`cap-007`) com um banco D1 chamado `community-library`, e atende por um único comando: `/add`.
+
+## Como acionar o agente
+
+Mande `/add url:https://github.com/autor/repositorio` no servidor. Capy-007 investiga o repositório público, cria um fork em `llc-community` e entrega o link só para você, em mensagem privada. Missão cumprida, sem deixar rastro no canal.
+
+## Missões que ele recusa
+
+Repositório inexistente, privado, arquivado ou vazio, link inválido e rajadas de mais de três pedidos por minuto. Capy-007 é calmo, mas não é bobo.
+
+## Nos bastidores (para quem tem autorização)
+
+O Worker valida a assinatura Ed25519 sobre o corpo original e aceita assinaturas com até cinco minutos de diferença em relação ao relógio do servidor. O D1 limita os envios a três por usuário em uma janela de um minuto e registra o ID de cada interação admitida para evitar reprocessamento. Uma reserva atômica cobre tanto o ID estável da origem quanto o nome de destino, inclusive em envios concorrentes. Capy-007 confirma a origem do fork e a disponibilidade do branch padrão antes de enviar o link.
 
 ## GitHub App
 
@@ -21,7 +33,7 @@ O Worker verifica a organização, o acesso a todos os repositórios e as permis
 ## Discord Application
 
 1. Crie uma aplicação no [Discord Developer Portal](https://discord.com/developers/applications). Em **General Information**, copie **Application ID** e **Public Key**.
-2. Em **Installation**, habilite **Guild Install**, inclua os escopos `applications.commands` e `bot` no link de instalação e instale a aplicação no servidor. O bot dispensa permissões adicionais e intents privilegiadas.
+2. Em **Installation**, habilite **Guild Install**, inclua os escopos `applications.commands` e `bot` no link de instalação e instale a aplicação no servidor. O agente dispensa permissões adicionais e intents privilegiadas.
 3. Ative o **Developer Mode** no cliente Discord e copie o ID do servidor. Em **Bot**, gere o token usado pelo script de registro.
 4. Depois do deploy, salve `https://<host-do-worker>/interactions` como **Interactions Endpoint URL**. O Discord envia um PING assinado para validar o endpoint.
 5. Com `DISCORD_APPLICATION_ID`, `DISCORD_GUILD_ID` e `DISCORD_BOT_TOKEN` no ambiente ou no arquivo local `.env`, execute `npm run discord:register`. O script registra ou atualiza apenas `/add` no servidor configurado. [Registro de comandos por servidor](https://docs.discord.com/developers/interactions/application-commands#create-guild-application-command)
@@ -74,7 +86,7 @@ npm run test:worker
 Para um teste de ponta a ponta, configure o endpoint publicado em um servidor Discord de teste e use um repositório público descartável com pelo menos um commit e sem fork prévio na organização.
 
 1. Envie `/add` com a URL. Verifique a confirmação no Discord e abra o link do fork. O branch padrão deve estar disponível.
-2. Envie novamente a URL com outra capitalização ou a forma de clone HTTPS. O bot deve apontar para o fork existente. Use dois usuários para testar envios simultâneos de uma segunda origem.
+2. Envie novamente a URL com outra capitalização ou a forma de clone HTTPS. O Capy-007 deve apontar para o fork existente. Use dois usuários para testar envios simultâneos de uma segunda origem.
 3. Teste uma URL inválida, uma origem inexistente, uma origem arquivada e um repositório privado visível ao App. O GitHub pode retornar o mesmo código 404 para origens inexistentes e origens privadas que a instalação não pode ver. [Respostas 404 da API do GitHub](https://docs.github.com/en/rest/using-the-rest-api/troubleshooting-the-rest-api#404-not-found-for-an-existing-resource)
 4. Faça quatro envios dentro de um minuto com a mesma conta. O quarto deve receber a mensagem de limite.
 5. Confira o estado registrado no D1:
