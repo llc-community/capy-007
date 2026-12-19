@@ -1,0 +1,40 @@
+import { addCommand, discordApi } from "../src/discord/commands.ts";
+
+const { DISCORD_APPLICATION_ID, DISCORD_GUILD_ID, DISCORD_BOT_TOKEN } = process.env;
+
+async function register() {
+	if (
+		!DISCORD_APPLICATION_ID ||
+		!/^\d{17,20}$/.test(DISCORD_APPLICATION_ID) ||
+		!DISCORD_GUILD_ID ||
+		!/^\d{17,20}$/.test(DISCORD_GUILD_ID) ||
+		!DISCORD_BOT_TOKEN
+	) {
+		throw new Error("Preencha DISCORD_APPLICATION_ID, DISCORD_GUILD_ID e DISCORD_BOT_TOKEN.");
+	}
+	const endpoint = `${discordApi}/applications/${DISCORD_APPLICATION_ID}/guilds/${DISCORD_GUILD_ID}/commands`;
+	const response = await fetch(endpoint, {
+		method: "POST",
+		headers: {
+			Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
+			"Content-Type": "application/json",
+		},
+		body: JSON.stringify(addCommand),
+		redirect: "error",
+		signal: AbortSignal.timeout(10_000),
+	});
+	if (!response.ok) throw new Error(`O Discord recusou o registro (HTTP ${response.status}).`);
+	await response.body?.cancel();
+	console.log("/add registrado no servidor configurado.");
+}
+
+try {
+	await register();
+} catch (error) {
+	console.error(
+		error instanceof Error && !(error instanceof TypeError)
+			? error.message
+			: "Falha na comunicação com o Discord.",
+	);
+	process.exitCode = 1;
+}
