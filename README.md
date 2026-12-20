@@ -2,11 +2,13 @@
 
 > Agente secreto da comunidade. Missão: coletar repositórios bons e guardá-los na biblioteca antes que alguém os perca nos favoritos.
 
-Capy-007 é a capivara de terno que cuida da biblioteca da comunidade no Discord. Por baixo dos óculos escuros, é um Cloudflare Worker (`cap-007`) com um banco D1 chamado `community-library`, e atende por um único comando: `/add`.
+Capy-007 é a capivara de terno que cuida da biblioteca da comunidade no Discord. Por baixo dos óculos escuros, é um Cloudflare Worker (`cap-007`) com um banco D1 chamado `community-library`, e oferece `/add` para repositórios e `/link` para links úteis.
 
 ## Como acionar o agente
 
 Mande `/add url:https://github.com/autor/repositorio` no servidor. Capy-007 investiga o repositório público, cria um fork em `llc-community` e entrega o link só para você, em mensagem privada. Missão cumprida, sem deixar rastro no canal.
+
+Mande `/link url:https://exemplo.com` para acrescentar um link à lista mantida em [`llc-community/links`](https://github.com/llc-community/links/blob/main/links.md). O comando cria `links.md` se ainda não existir, acrescenta o endereço ao fim e grava um commit diretamente em `main`. Links HTTP e HTTPS são aceitos; links repetidos não são adicionados.
 
 ## Missões que ele recusa
 
@@ -18,7 +20,7 @@ O Worker valida a assinatura Ed25519 sobre o corpo original e aceita assinaturas
 
 ## GitHub App
 
-1. Crie um GitHub App nas configurações de `llc-community`. Em **Repository permissions**, selecione **Administration → Read and write** e **Contents → Read-only**. **Metadata → Read-only** é adicionado automaticamente. Desative o webhook do App se estiver habilitado.
+1. Crie um GitHub App nas configurações de `llc-community`. Em **Repository permissions**, selecione **Administration → Read and write** e **Contents → Read and write**. **Metadata → Read-only** é adicionado automaticamente. Desative o webhook do App se estiver habilitado.
 2. Instale o App em `llc-community` com **All repositories**. Se as permissões foram alteradas depois da instalação, o administrador da organização precisa aprovar a alteração.
 3. Copie o **App ID** na página do App. Copie o **Installation ID** na URL da página de configuração da instalação, acessível em **Settings → GitHub Apps → Configure** na organização.
 4. Gere uma chave privada na página do App. Converta o PEM baixado para PKCS#8, formato usado pelo Web Crypto por meio do `jose`:
@@ -36,7 +38,7 @@ O Worker verifica a organização, o acesso a todos os repositórios e as permis
 2. Em **Installation**, habilite **Guild Install**, inclua os escopos `applications.commands` e `bot` no link de instalação e instale a aplicação no servidor. O agente dispensa permissões adicionais e intents privilegiadas.
 3. Ative o **Developer Mode** no cliente Discord e copie o ID do servidor. Em **Bot**, gere o token usado pelo script de registro.
 4. Depois do deploy, salve `https://<host-do-worker>/interactions` como **Interactions Endpoint URL**. O Discord envia um PING assinado para validar o endpoint.
-5. Com `DISCORD_APPLICATION_ID`, `DISCORD_GUILD_ID` e `DISCORD_BOT_TOKEN` no ambiente ou no arquivo local `.env`, execute `npm run discord:register`. O script registra ou atualiza apenas `/add` no servidor configurado. [Registro de comandos por servidor](https://docs.discord.com/developers/interactions/application-commands#create-guild-application-command)
+5. Com `DISCORD_APPLICATION_ID`, `DISCORD_GUILD_ID` e `DISCORD_BOT_TOKEN` no ambiente ou no arquivo local `.env`, execute `npm run discord:register`. O script registra ou atualiza `/add` e `/link` no servidor configurado. [Registro de comandos por servidor](https://docs.discord.com/developers/interactions/application-commands#create-guild-application-command)
 
 ## Configuração e deploy
 

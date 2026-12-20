@@ -14,3 +14,10 @@ export const addCommand = {
 		},
 	],
 } as const;
+
+export const linkCommand = {
+	type: 1,
+	name: "link",
+	description: "Adiciona um link à lista da comunidade.",
+	options: [{ type: 3, name: "url", description: "Link para adicionar", required: true, max_length: 2048 }],
+} as const;

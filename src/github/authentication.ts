@@ -51,7 +51,7 @@ export async function installationToken(env: GitHubSecrets, signal: AbortSignal)
 	}
 
 	const issued = await githubRequest(`${path}/access_tokens`, jwt, signal, {
-		permissions: { administration: "write", contents: "read" },
+		permissions: { administration: "write", contents: "write" },
 	});
 	if (!issued.ok) throw await githubError(issued);
 	const { token, expires_at } = await issued.json<{ token: string; expires_at: string }>();

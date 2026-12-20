@@ -16,7 +16,7 @@ import {
 	webUrl,
 } from "../github/repositories.ts";
 import type { RepositoryPath } from "../github/repositories.ts";
-import { addCommand, discordApi } from "./commands.ts";
+import { addCommand, linkCommand, discordApi } from "./commands.ts";
 import { verifyInteraction } from "./verification.ts";
 
 const messages = {
@@ -55,6 +55,30 @@ function reply(content: string) {
 
 function catalogued(url: string) {
 	return `Repositório já catalogado: <${url}>`;
+}
+
+async function appendLink(env: Environment, input: string): Promise<string> {
+	let url: URL;
+	try { url = new URL(input); } catch { return "Informe um link válido começando com https:// ou http://."; }
+	if (!["https:", "http:"].includes(url.protocol) || url.username || url.password)
+		return "Informe um link válido começando com https:// ou http://.";
+	const signal = AbortSignal.timeout(12_000);
+	const token = await installationToken(env, signal);
+	const endpoint = "https://api.github.com/repos/llc-community/links/contents/links.md";
+	const headers = { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "Content-Type": "application/json" };
+	const current = await fetch(endpoint, { headers, signal });
+	let text = "# Links da comunidade\n";
+	let sha: string | undefined;
+	if (current.ok) {
+		const file = await current.json() as { content?: string; encoding?: string; sha?: string };
+		if (file.encoding !== "base64" || !file.content || !file.sha) return "Não consegui ler links.md no GitHub.";
+		text = atob(file.content.replace(/\n/g, "")); sha = file.sha;
+	} else if (current.status !== 404) return "Não consegui acessar o repositório de links no GitHub.";
+	if (text.split(/\r?\n/).some(line => line.includes(url.href))) return `Esse link já está na lista: <${url.href}>`;
+	const content = `${text.trimEnd()}\n- ${url.href}\n`;
+	const saved = await fetch(endpoint, { method: "PUT", headers, signal, body: JSON.stringify({ message: `Adiciona link ${url.hostname}`, content: btoa(unescape(encodeURIComponent(content))), ...(sha ? { sha } : {}), branch: "main" }) });
+	if (!saved.ok) return "Não consegui salvar o link. Verifique a permissão Contents: Read and write do GitHub App.";
+	return `Link adicionado à lista: <${url.href}>`;
 }
 
 async function submit(
@@ -210,14 +234,14 @@ export async function handleInteraction(request: Request, env: Environment, ctx:
 	if (interaction.application_id !== env.DISCORD_APPLICATION_ID)
 		return new Response(null, { status: 403 });
 	if (interaction.guild_id !== env.DISCORD_GUILD_ID)
-		return reply("Use /add no servidor da comunidade.");
+		return reply("Use /add ou /link no servidor da comunidade.");
 	const { data, id, token } = interaction;
 	const user = interaction.member?.user?.id;
 	const option = data?.options?.[0];
 	if (
 		interaction.type !== 2 ||
 		data?.type !== 1 ||
-		data.name !== addCommand.name ||
+		![addCommand.name, linkCommand.name].includes(data.name ?? "") ||
 		typeof id !== "string" ||
 		!/^\d{17,20}$/.test(id) ||
 		typeof user !== "string" ||
@@ -231,6 +255,13 @@ export async function handleInteraction(request: Request, env: Environment, ctx:
 	)
 		return new Response(null, { status: 400 });
 
-	ctx.waitUntil(complete(env, token, id, user, option.value));
+	if (data.name === linkCommand.name) {
+		ctx.waitUntil((async () => {
+			let content: string;
+			try { content = await appendLink(env, option.value); }
+			catch { content = messages.unavailable; }
+			await fetch(`${discordApi}/webhooks/${env.DISCORD_APPLICATION_ID}/${token}/messages/@original`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content, allowed_mentions: { parse: [] } }), signal: AbortSignal.timeout(3500) });
+		})());
+	} else ctx.waitUntil(complete(env, token, id, user, option.value));
 	return Response.json({ type: 5, data: { flags: 64 } });
 }

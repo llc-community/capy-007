@@ -1,4 +1,4 @@
-import { addCommand, discordApi } from "../src/discord/commands.ts";
+import { addCommand, linkCommand, discordApi } from "../src/discord/commands.ts";
 
 const { DISCORD_APPLICATION_ID, DISCORD_GUILD_ID, DISCORD_BOT_TOKEN } = process.env;
 
@@ -19,13 +19,13 @@ async function register() {
 			Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
 			"Content-Type": "application/json",
 		},
-		body: JSON.stringify(addCommand),
+		body: JSON.stringify([addCommand, linkCommand]),
 		redirect: "error",
 		signal: AbortSignal.timeout(10_000),
 	});
 	if (!response.ok) throw new Error(`O Discord recusou o registro (HTTP ${response.status}).`);
 	await response.body?.cancel();
-	console.log("/add registrado no servidor configurado.");
+	console.log("/add e /link registrados no servidor configurado.");
 }
 
 try {
