@@ -40,9 +40,10 @@ export async function githubRequest(
 	token: string,
 	signal: AbortSignal,
 	body?: object,
+	method = body === undefined ? "GET" : "POST",
 ): Promise<Response> {
 	return fetch(githubApi + path, {
-		method: body === undefined ? "GET" : "POST",
+		method,
 		headers: {
 			Accept: "application/vnd.github+json",
 			Authorization: `Bearer ${token}`,

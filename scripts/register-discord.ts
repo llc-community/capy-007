@@ -14,7 +14,7 @@ async function register() {
 	}
 	const endpoint = `${discordApi}/applications/${DISCORD_APPLICATION_ID}/guilds/${DISCORD_GUILD_ID}/commands`;
 	const response = await fetch(endpoint, {
-		method: "POST",
+		method: "PUT",
 		headers: {
 			Authorization: `Bot ${DISCORD_BOT_TOKEN}`,
 			"Content-Type": "application/json",
@@ -23,7 +23,10 @@ async function register() {
 		redirect: "error",
 		signal: AbortSignal.timeout(10_000),
 	});
-	if (!response.ok) throw new Error(`O Discord recusou o registro (HTTP ${response.status}).`);
+	if (!response.ok) {
+		const detail = await response.text();
+		throw new Error(`O Discord recusou o registro (HTTP ${response.status}): ${detail.slice(0, 1200)}`);
+	}
 	await response.body?.cancel();
 	console.log("/add e /link registrados no servidor configurado.");
 }
